@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Direction</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fafaf9;
+      font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+      color: #1c1917;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 340px;
+      padding: 32px 24px;
+      text-align: center;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+    }
+
+    .label {
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #a8a29e;
+      margin-bottom: 20px;
+    }
+
+    .dial {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 0 auto;
+      border-radius: 50%;
+      border: 1px solid #e7e5e4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 6px solid #f5f5f4;
+    }
+
+    .arrow {
+      position: absolute;
+      width: 0;
+      height: 0;
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-bottom: 90px solid #f97316;
+      transform-origin: center 80px;
+      top: 30px;
+      transition: transform 0.2s ease-out;
+      filter: drop-shadow(0 4px 6px rgba(249, 115, 22, 0.25));
+    }
+
+    .dot {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #1c1917;
+    }
+
+    .letter {
+      position: absolute;
+      font-size: 13px;
+      font-weight: 600;
+      color: #78716c;
+    }
+    .letter.n { top: 2px; }
+    .letter.s { bottom: 2px; }
+    .letter.e { right: 4px; }
+    .letter.w { left: 4px; }
+
+    .heading {
+      margin-top: 24px;
+      font-size: 48px;
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .direction {
+      margin-top: 2px;
+      font-size: 15px;
+      color: #f97316;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    button {
+      margin-top: 28px;
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 14px;
+      background: #1c1917;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: #d6d3d1;
+      color: #57534e;
+      cursor: default;
+    }
+
+    .hint {
+      margin-top: 14px;
+      font-size: 13px;
+      color: #a8a29e;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="label">Compass</div>
+
+    <div class="dial">
+      <div class="ring"></div>
+      <span class="letter n">N</span>
+      <span class="letter e">E</span>
+      <span class="letter s">S</span>
+      <span class="letter w">W</span>
+      <div class="arrow" id="arrow"></div>
+      <div class="dot"></div>
+    </div>
+
+    <div class="heading" id="heading">--°</div>
+    <div class="direction" id="direction">Waiting</div>
+
+    <button id="start">Start compass</button>
+    <p class="hint">Tap start, then turn your phone.</p>
+  </div>
+
+  <script>
+    const arrow = document.getElementById("arrow");
+    const headingEl = document.getElementById("heading");
+    const directionEl = document.getElementById("direction");
+    const startBtn = document.getElementById("start");
+
+    const NAMES = ["North", "Northeast", "East", "Southeast",
+                   "South", "Southwest", "West", "Northwest"];
+
+    function handleOrientation(event) {
+      let heading = event.webkitCompassHeading;
+      if (heading === undefined || heading === null) {
+        heading = (360 - event.alpha) % 360;
+      }
+      if (isNaN(heading)) return;
+
+      arrow.style.transform = `rotate(${-heading}deg)`;
+      headingEl.textContent = `${Math.round(heading)}°`;
+      directionEl.textContent = NAMES[Math.round(heading / 45) % 8];
+    }
+
+    startBtn.addEventListener("click", async () => {
+      if (typeof DeviceOrientationEvent !== "undefined" &&
+          typeof DeviceOrientationEvent.requestPermission === "function") {
+        try {
+          const state = await DeviceOrientationEvent.requestPermission();
+          if (state !== "granted") {
+            directionEl.textContent = "Permission denied";
+            return;
+          }
+        } catch (err) {
+          directionEl.textContent = "Permission error";
+          return;
+        }
+      }
+      window.addEventListener("deviceorientation", handleOrientation);
+      startBtn.textContent = "Compass running";
+      startBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>
